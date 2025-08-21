@@ -1,0 +1,100 @@
+import java.util.*;
+class CityNode implements Comparable<CityNode> {
+    public String name;
+    public int cost;
+    public CityNode parent;
+
+    public CityNode(String name, int cost, CityNode parent) {
+        this.name = name;
+        this.cost = cost;
+        this.parent = parent;
+    }
+    public int compareTo(CityNode other) {
+        return Integer.compare(this.cost, other.cost);
+    }
+}
+public class UniformCostSearch {
+    private static final Map<String, List<Map.Entry<String, Integer>>> graph = new HashMap<>();
+    public static void main(String[] args) {
+        addEdge("Arad", "Zerind", 75);
+        addEdge("Arad", "Sibiu", 140);
+        addEdge("Arad", "Timisoara", 118);
+        addEdge("Zerind", "Oradea", 71);
+        addEdge("Sibiu", "Oradea", 151);
+        addEdge("Sibiu", "Fagaras", 99);
+        addEdge("Sibiu", "Rimnicu Vilcea", 80);
+        addEdge("Fagaras", "Bucharest", 211);
+        addEdge("Rimnicu Vilcea", "Pitesti", 97);
+        addEdge("Rimnicu Vilcea", "Craiova", 146);
+        addEdge("Timisoara", "Lugoj", 111);
+        addEdge("Lugoj", "Mehadia", 70);
+        addEdge("Mehadia", "Dobreta", 75);
+        addEdge("Dobreta", "Craiova", 120);
+        addEdge("Craiova", "Pitesti", 138);
+        addEdge("Pitesti", "Bucharest", 101);
+        addEdge("Bucharest", "Giurgiu", 90);
+        addEdge("Bucharest", "Urziceni", 85);
+        addEdge("Urziceni", "Hirsova", 98);
+        addEdge("Urziceni", "Vaslui", 142);
+        addEdge("Hirsova", "Eforie", 86);
+        addEdge("Vaslui", "Iasi", 92);
+        addEdge("Iasi", "Neamt", 87);
+
+        String startCity = "Arad";
+        String goalCity = "Bucharest";
+        search(startCity, goalCity);
+    }
+    private static void addEdge(String city1, String city2, int cost) {
+        graph.computeIfAbsent(city1, k -> new ArrayList<>()).add(new AbstractMap.SimpleEntry<>(city2, cost));
+        graph.computeIfAbsent(city2, k -> new ArrayList<>()).add(new AbstractMap.SimpleEntry<>(city1, cost));
+    }
+
+    public static void search(String start, String goal) {
+        PriorityQueue<CityNode> openList = new PriorityQueue<>();
+        Set<String> visited = new HashSet<>();
+        Map<String, Integer> costSoFar = new HashMap<>();
+
+        CityNode startNode = new CityNode(start, 0, null);
+        openList.add(startNode);
+        costSoFar.put(start, 0);
+
+        System.out.println("Uniform Cost Search from " + start + " to " + goal + "...");
+
+        while (!openList.isEmpty()) {
+            CityNode current = openList.poll();
+            String currentCityName = current.name;
+
+            System.out.println("Visiting node: " + currentCityName + " (Current cost: " + current.cost + ")");
+            if (currentCityName.equals(goal)) {
+                System.out.println("");
+                System.out.println("Goal found! The best path is:");
+                System.out.println("Total Cost: " + current.cost);
+                printPath(current);
+                return;
+            }
+            visited.add(currentCityName);
+            List<Map.Entry<String, Integer>> neighbors = graph.getOrDefault(currentCityName, Collections.emptyList());
+            for (Map.Entry<String, Integer> neighbor : neighbors) {
+                String neighborName = neighbor.getKey();
+                int newCost = current.cost + neighbor.getValue();
+
+                if (!visited.contains(neighborName) && (!costSoFar.containsKey(neighborName) || newCost < costSoFar.get(neighborName))) {
+                    costSoFar.put(neighborName, newCost);
+                    CityNode neighborNode = new CityNode(neighborName, newCost, current);
+                    openList.add(neighborNode);
+                }
+            }
+        }
+        System.out.println("Goal not found!");
+    }
+    private static void printPath(CityNode goalNode) {
+        List<String> path = new ArrayList<>();
+        CityNode current = goalNode;
+        while (current != null) {
+            path.add(current.name);
+            current = current.parent;
+        }
+        Collections.reverse(path);
+        System.out.println("Path: " + String.join(" -> ", path));
+    }
+}
