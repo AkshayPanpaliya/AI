@@ -1,0 +1,90 @@
+import java.util.*;
+
+public class waterjug {
+    static int[] capacity = {8, 5, 3};
+    static class State {
+        int[] jugs;
+        List<State> path;
+        State(int a, int b, int c) {
+            jugs = new int[]{a, b, c};
+            path = new ArrayList<>();
+            path.add(this);
+        }
+        State(int[] jugs, List<State> p) {
+            this.jugs = jugs.clone();
+            path = new ArrayList<>(p);
+            path.add(this);
+        }
+        public boolean equals(Object o) {
+            if (!(o instanceof State)) return false;
+            return Arrays.equals(jugs, ((State) o).jugs);
+        }
+        public int hashCode() {
+            return Arrays.hashCode(jugs);
+        }
+        public String toString() {
+            return Arrays.toString(jugs);
+        }
+    }
+    static List<State> getNextStates(State s) {
+        List<State> nextStates = new ArrayList<>();
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++) {
+                if (i != j && s.jugs[i] > 0 && s.jugs[j] < capacity[j]) {
+                    int[] newJugs = s.jugs.clone();
+                    int pour = Math.min(s.jugs[i], capacity[j] - s.jugs[j]);
+                    newJugs[i] -= pour;
+                    newJugs[j] += pour;
+                    nextStates.add(new State(newJugs, s.path));
+                }
+            }
+        return nextStates;
+    }
+    static List<State> bfs(State start, State goal) {
+        Queue<State> q = new LinkedList<>();
+        Set<State> visited = new HashSet<>();
+        q.add(start);
+        visited.add(start);
+        while (!q.isEmpty()) {
+            State curr = q.poll();
+            if (curr.equals(goal)) return curr.path;
+            for (State next : getNextStates(curr)) {
+                if (!visited.contains(next)) {
+                    visited.add(next);
+                    q.add(next);
+                }
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    static List<State> dfs(State start, State goal) {
+        Stack<State> stack = new Stack<>();
+        Set<State> visited = new HashSet<>();
+        stack.push(start);
+        while (!stack.isEmpty()) {
+            State curr = stack.pop();
+            if (curr.equals(goal)) return curr.path;
+            visited.add(curr);
+            for (State next : getNextStates(curr)) {
+                if (!visited.contains(next)) stack.push(next);
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    public static void main(String[] args) {
+        State start = new State(8, 0, 0);
+        State goal = new State(4, 4, 0);
+
+        List<State> bfsPath = bfs(start, goal);
+        System.out.println("BFS Path:");
+        bfsPath.forEach(System.out::println);
+        System.out.println("Steps (BFS): " + (bfsPath.size() - 1));
+
+        List<State> dfsPath = dfs(start, goal);
+        System.out.println("\nDFS Path:");
+        dfsPath.forEach(System.out::println);
+        System.out.println("Steps (DFS): " + (dfsPath.size() - 1));
+    }
+}
